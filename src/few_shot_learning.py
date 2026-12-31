@@ -4,6 +4,8 @@ This module provides few-shot learning capabilities for classification
 and other tasks using example-based prompting.
 """
 
+from collections.abc import Callable
+
 
 class FewShotLearner:
     """Implements few-shot learning for various classification tasks."""
@@ -46,16 +48,18 @@ class FewShotLearner:
 
         return "".join(prompt_parts)
 
-    def classify(self, query: str) -> str:
-        """Generate a classification prediction for the query.
+    def classify(self, query: str, generate: Callable[[str], str]) -> str:
+        """Classify the query by sending the few-shot prompt to a model.
 
         Args:
             query: The input to classify.
+            generate: Function that sends a prompt to an LLM and returns its text.
 
         Returns:
-            The generated classification prediction.
+            The first line of the model's answer.
         """
-        return f"Based on few-shot learning: {query} -> ..."
+        response = generate(self.create_prompt(query)).strip()
+        return response.splitlines()[0].strip() if response else ""
 
     def get_k_shot_prompt(self, query: str, k: int | None = None) -> str:
         """Create a k-shot prompt with specified number of examples.
@@ -67,12 +71,8 @@ class FewShotLearner:
         Returns:
             A k-shot formatted prompt.
         """
-        examples = self.examples[:k] if k else self.examples
-        original_examples = self.examples
-        self.examples = examples
-        prompt = self.create_prompt(query)
-        self.examples = original_examples
-        return prompt
+        examples = self.examples if k is None else self.examples[:k]
+        return FewShotLearner(examples).create_prompt(query)
 
 
 class ContrastiveFewShot:
