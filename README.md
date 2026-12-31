@@ -17,10 +17,11 @@ print(result)
 ```python
 from src.few_shot_learning import FewShotLearner
 learner = FewShotLearner(examples=[
-    ("Input: Happy", "Output: Positive"),
-    ("Input: Sad", "Output: Negative"),
+    ("Happy", "Positive"),
+    ("Sad", "Negative"),
 ])
-result = learner.classify("Input: Excited")
+prompt = learner.create_prompt("Excited")
+# or send it to a model: learner.classify("Excited", generate=my_llm_call)
 ```
 
 ## License

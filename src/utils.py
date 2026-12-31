@@ -1,5 +1,6 @@
 """Utility functions for the Prompt Engineering Toolkit."""
 
+import json
 import re
 from typing import Any
 
@@ -13,22 +14,22 @@ def extract_json_from_response(response: str) -> dict[str, Any] | None:
     Returns:
         Parsed JSON dictionary or None if parsing fails.
     """
-    import json
+    for block in re.findall(r"```(?:json)?\s*([\s\S]*?)\s*```", response):
+        try:
+            parsed = json.loads(block)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
 
-    json_patterns = [
-        r"\{[^{}]*\}",
-        r"```json\s*([\s\S]*?)\s*```",
-        r"```\s*([\s\S]*?)\s*```",
-    ]
-
-    for pattern in json_patterns:
-        match = re.search(pattern, response)
-        if match:
-            try:
-                json_str = match.group(1) if match.lastindex else match.group(0)
-                return json.loads(json_str)
-            except json.JSONDecodeError:
-                continue
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r"\{", response):
+        try:
+            parsed, _ = decoder.raw_decode(response, match.start())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
 
     return None
 
